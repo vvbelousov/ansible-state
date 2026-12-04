@@ -44,15 +44,28 @@ ansible-state drift -i inventory.ini
 
 `apply` runs `ansible-playbook` with the supplied arguments and applies the
 playbook's changes. On success it records supported results from `file`,
-`copy` and `template` tasks in `.ansible-state/state.db`. `state` prints
+`copy` and `template` tasks in `.ansible-state/state.json`. `state` prints
 the recorded resources as JSON. `drift` uses Ansible's read-only `stat` module
 to check those paths for checksum, mode and ownership changes. It returns 0
 for a clean check and 3 for drift or unknown state. Ansible execution errors
 carry through their exit status.
 
-Set `ANSIBLE_STATE_DB` to use a different registry path. If your environment
-sets `ANSIBLE_CALLBACK_PLUGINS` or `ANSIBLE_CALLBACKS_ENABLED`, `apply` runs
-the playbook with your existing callbacks and skips recording for that run.
+The registry is plain JSON with a schema version and a sorted `resources` list.
+You can read it with a text editor or inspect it with
+`jq '.resources[]' .ansible-state/state.json`. A successful playbook's observations
+are saved together. Keep the writable registry on the control node's local
+filesystem.
+
+When upgrading, the first registry access imports `.ansible-state/state.db`
+if the JSON file is absent. The SQLite database is retained. For an existing
+custom `ANSIBLE_STATE_DB` value, the migrated file uses that path plus `.json`.
+Set `ANSIBLE_STATE_FILE` to choose another JSON path. To import into that path,
+also set `ANSIBLE_STATE_DB` to the source database. Stop runs using the older
+version before migrating so they do not continue writing to SQLite.
+
+If your environment sets `ANSIBLE_CALLBACK_PLUGINS` or `ANSIBLE_CALLBACKS_ENABLED`,
+`apply` runs the playbook with your existing callbacks and skips recording for
+that run.
 Tracking covers supported task results from successful wrapper runs. A direct
 `ansible-playbook` run leaves the recorded state as it was.
 

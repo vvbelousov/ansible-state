@@ -237,25 +237,23 @@ def main() -> int:
             print(json.dumps(findings, indent=2, ensure_ascii=False))
         return status or (3 if any(item["status"] != "ok" for item in findings) else 0)
 
-    if args.command == "drift":
-        from ansible_state.drift import check
-        db = Registry(os.environ.get("ANSIBLE_STATE_DB", ".ansible-state/state.db"))
-        try:
-            status, findings = check(db, remaining)
-        finally:
-            db.close()
-        print(json.dumps(findings, indent=2, ensure_ascii=False))
-        return status if status else (3 if any(f["status"] != "ok" for f in findings) else 0)
-
-    if args.command == "state":
-        if remaining:
+    if args.command in ("drift", "state"):
+        if args.command == "state" and remaining:
             parser.error("state does not accept playbook arguments")
-        db = Registry(os.environ.get("ANSIBLE_STATE_DB", ".ansible-state/state.db"))
         try:
-            print(json.dumps(db.list_resources(), indent=2, ensure_ascii=False))
-        finally:
-            db.close()
-        return 0
+            registry = Registry.from_environment()
+            if args.command == "drift":
+                from ansible_state.drift import check
+                status, findings = check(registry, remaining)
+            else:
+                status, findings = 0, registry.list_resources()
+        except (OSError, ValueError) as exc:
+            print(f"Cannot read state: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(findings, indent=2, ensure_ascii=args.command == "drift"))
+        if args.command == "drift" and not status:
+            return 3 if any(finding["status"] != "ok" for finding in findings) else 0
+        return status
 
     if not remaining:
         parser.error("apply requires ansible-playbook arguments")
@@ -283,11 +281,11 @@ def main() -> int:
             print("ansible-playbook executable not found", file=sys.stderr)
             return 127
         if status == 0:
-            db = Registry(os.environ.get("ANSIBLE_STATE_DB", ".ansible-state/state.db"))
             try:
-                ingest(event_path, db, uuid.uuid4().hex)
-            finally:
-                db.close()
+                ingest(event_path, Registry.from_environment(), uuid.uuid4().hex)
+            except (OSError, ValueError) as exc:
+                print(f"Playbook succeeded, but state could not be saved: {exc}", file=sys.stderr)
+                return 2
         else:
             print("State not committed: Ansible run did not succeed", file=sys.stderr)
         return status

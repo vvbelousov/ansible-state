@@ -54,7 +54,7 @@ Filesystem roots are `/etc`, `/usr/local/etc`, `/usr/local/bin`, `/opt`, and
 are skipped. Files larger than 8 MiB have metadata and size only. File contents
 are never stored, but crontab text and firewall rules are stored. Protect the
 local `.ansible-state/` directory. `ANSIBLE_STATE_SNAPSHOTS` overrides snapshot
-storage; the file observation registry separately uses `ANSIBLE_STATE_DB`.
+storage; the file observation registry separately uses `ANSIBLE_STATE_FILE`.
 
 ## Privileges and incomplete observations
 

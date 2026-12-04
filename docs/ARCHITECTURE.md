@@ -14,7 +14,7 @@
 
 1. CLI/runner: forwards execution to ansible-core without changing playbook semantics.
 2. Observation: capture supported resource operations and post-run state.
-3. Registry: SQLite mapping of host, resource identity, ownership, observed state,
+3. Registry: versioned JSON mapping of host, resource identity, ownership, observed state,
    run completeness and source provenance.
 4. Planner: three-way comparison (previous managed, current observed, desired).
 5. Adapters: initially file/copy/template; unknown modules remain opaque.
@@ -37,7 +37,8 @@ that can safely be bypassed.
 
 - Run an unmodified playbook and propagate exit status.
 - Implement read-only observation for a narrowly supported resource type.
-- Persist observed state locally in SQLite.
+- Persist observed state locally in JSON. Updates use a lock and atomic file
+  replacement so the observations from a completed run are committed together.
 - Report drift without destructive changes.
 - Integration tests for idempotent runs, skipped tasks and failed/partial runs.
 

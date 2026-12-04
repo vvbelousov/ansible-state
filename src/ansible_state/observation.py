@@ -15,10 +15,12 @@ SUPPORTED = {"ansible.builtin.copy", "copy", "ansible.builtin.template",
 
 
 def ingest(path: Path, registry: Registry, run_id: str) -> int:
-    count = 0
-    if not path.exists():
-        return count
-    for line in path.read_text(encoding="utf-8").splitlines():
+    observations = []
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        lines = []
+    for line in lines:
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
@@ -37,7 +39,8 @@ def ingest(path: Path, registry: Registry, run_id: str) -> int:
             continue
         attrs = {k: result[k] for k in ("mode", "owner", "group", "state", "size")
                  if k in result}
-        registry.record(host, event["action"], destination,
-                        result.get("checksum"), attrs, run_id)
-        count += 1
-    return count
+        observations.append({"host": host, "resource_type": event["action"],
+                             "resource_path": destination, "checksum": result.get("checksum"),
+                             "attributes": attrs, "last_run": run_id})
+    registry.record_many(observations)
+    return len(observations)

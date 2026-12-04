@@ -102,4 +102,5 @@ Classification distinguishes configuration drift, runtime changes and incomplete
 observations. A host with confirmed configuration changes is DRIFT even if incomplete;
 otherwise unresolved observations imply INCOMPLETE, and runtime-only changes can be
 OK. These facts remain separate in JSON flags and text summary counters. See the
-README for scope boundaries, CLI examples and migration approval behavior.
+[host inventory guide](HOST-INVENTORY.md) for scope boundaries, CLI examples
+and migration approval behavior.
